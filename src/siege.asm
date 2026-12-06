@@ -17,6 +17,9 @@
 
 STACK   equ #0200
 FPSON   equ 0                   ; 1: frames per second in the panel
+        ifndef CAMPAIGN
+CAMPAIGN equ 0                  ; 1: the build for BLACK TRIANGLE TRILOGY (rasm -DCAMPAIGN=1)
+        endif
 BORDER  equ #44                 ; dark blue
 
         org #0200
@@ -119,6 +122,9 @@ init:   ld hl,fontstub          ; the ROM font, while the firmware is intact
         call setinks
         call titleinit
         ei
+        if CAMPAIGN
+        call campstart          ; a campaign's stage: straight into the game
+        endif
 
 ; ---------------------------------------------------------------- main loop
 main:
@@ -316,6 +322,9 @@ crtctab: db 63,40,46,#8E,38,0,25,30,0,7,0,0,#30,0
         include "city.asm"
         include "game.asm"
         include "title.asm"
+        if CAMPAIGN
+        include "camp.asm"
+        endif
         include "sound.asm"
         include "tables.inc"
         include "city.inc"

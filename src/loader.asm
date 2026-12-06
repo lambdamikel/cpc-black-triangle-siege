@@ -21,6 +21,13 @@ AMSDOSWS         equ #BE7D  ; -> AMSDOS work area, the first byte = drive
 
 GAME    equ #0200
 BUF     equ #8800           ; 2K for AMSDOS (below the loader)
+        ifndef CAMPAIGN     ; 1: for BLACK TRIANGLE TRILOGY (rasm -DCAMPAIGN=1)
+CAMPAIGN equ 0
+        endif
+PACKBUF equ #1000           ; (campaign) the packed picture, before the game loads
+        ifndef GAZADDR      ; (campaign) where the packed game loads (tools/lz.py)
+GAZADDR equ GAME
+        endif
 
         org #9000
 start:  ld hl,(AMSDOSWS)    ; RUN" left the disc ROM switched off: start it
@@ -44,8 +51,16 @@ start:  ld hl,(AMSDOSWS)    ; RUN" left the disc ROM switched off: start it
         ld hl,0
         call SCR_SET_OFFSET
         ld hl,nscr
+        if CAMPAIGN         ; the trilogy's disc: the picture packed
+        ld de,PACKBUF
+        call load
+        ld hl,PACKBUF
+        ld de,#C000
+        call unlz
+        else
         ld de,#C000
         call load
+        endif
         ld hl,COVFADE       ; fade in: blue first, then red, then green
         ld b,COVSTEPS
 .f:     push bc
@@ -95,8 +110,16 @@ start:  ld hl,(AMSDOSWS)    ; RUN" left the disc ROM switched off: start it
         ld (de),a
         djnz .e
         ld hl,ngame
+        if CAMPAIGN         ; the game packed: unpacked in place
+        ld de,GAZADDR
+        call load
+        ld hl,GAZADDR
+        ld de,GAME
+        call unlz
+        else
         ld de,GAME
         call load
+        endif
         di
         jp GAME
 
@@ -301,10 +324,23 @@ ldx:    db 0
 lady:   db 0
 lerr:   dw 0
 le2:    dw 0
-nscr:   db 9,"SIEGE.SCR"
-ngame:  db 9,"SIEGE.GAM"
+nscr:   db 9,"SIEGE.SC"
+        if CAMPAIGN
+        db "Z"
+        else
+        db "R"
+        endif
+ngame:  db 9,"SIEGE.GA"
+        if CAMPAIGN
+        db "Z"
+        else
+        db "M"
+        endif
 BLACK:  ds 16,0
 
         include "cover.inc"
+        if CAMPAIGN
+        include "unlz.inc"
+        endif
 
         assert $ < #A600    ; below AMSDOS's work area

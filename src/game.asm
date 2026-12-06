@@ -85,12 +85,26 @@ st_fi equ $
         dec a
         ld (wavet),a
         ret nz
+        if CAMPAIGN
+        ld a,(camp)             ; a campaign's stage ends after CWAVES waves
+        or a
+        jr z,.nw
+        ld a,(wave)
+        cp CWAVES
+        jp nc,campwon
+.nw:
+        endif
         jp nextwave
 .np:    ld hl,gtimer
         dec (hl)
         ret nz
         cp GS_DEAD
         jp z,respawn
+        if CAMPAIGN
+        ld a,(camp)             ; a campaign goes on to the verdict
+        or a
+        jp nz,camplost
+        endif
         jp titleinit            ; game over: back to the title
 
 ; newgame: a new game from wave 1
@@ -113,6 +127,11 @@ newgame:
         add hl,de
         ld a,(hl)
         ld (lvoff),a
+        if CAMPAIGN
+        ld hl,lvextra           ; beyond HARD: a longer head start
+        add a,(hl)
+        ld (lvoff),a
+        endif
         ld hl,LVDMG
         add hl,de
         ld a,(hl)
